@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CampusStay | Verified Student Lodges</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Navigation Header -->
+  <header class="navbar">
+    <div class="logo">Campus<span>Stay</span></div>
+    <nav>
+      <a href="#villas">Explore Villas</a>
+      <span id="loggedInUserBadge" class="user-pill hidden"></span>
+      <button id="portalAuthBtn" class="btn-outline">Caretaker / Admin Login</button>
+    </nav>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="hero">
+    <h1>Find & Book Verified Student Lodges From Anywhere</h1>
+    <p>Live room availability across Shiloh Villa, Doyas Villa, Camp David & neighboring estates.</p>
+
+    <!-- Filter Controls -->
+    <div class="filter-bar">
+      <select id="villaFilter"></select>
+
+      <select id="rowFilter">
+        <option value="all">All Rows (A - F)</option>
+        <option value="A">Row A</option>
+        <option value="B">Row B</option>
+        <option value="C">Row C</option>
+        <option value="D">Row D</option>
+        <option value="E">Row E</option>
+        <option value="F">Row F</option>
+      </select>
+
+      <select id="statusFilter">
+        <option value="all">All Statuses</option>
+        <option value="available">Available Only</option>
+        <option value="booked">Booked / Occupied</option>
+      </select>
+    </div>
+  </section>
+
+  <!-- Main Content -->
+  <main id="villas" class="container">
+    <div class="section-header">
+      <h2 id="viewTitle">Available Apartments & Lodges</h2>
+      <span id="roomCount" class="badge">Loading...</span>
+    </div>
+
+    <!-- SUPER ADMIN PANEL: Create Caretaker Profiles & Assign Villas (Visible only to Admin) -->
+    <section id="adminPanel" class="admin-panel hidden">
+      <h3>Super Admin: Caretaker Profiles & Villa Onboarding</h3>
+      <p class="upload-hint">Create a caretaker account for any villa, upload their photo, and set their login password.</p>
+
+      <div class="manage-grid">
+        <form id="createCaretakerForm" class="manage-form">
+          <input type="text" id="ctFullName" placeholder="Caretaker Full Name (e.g. Mr. Emmanuel)" required />
+          <div class="two-col">
+            <input type="text" id="ctVilla" placeholder="Assigned Villa (e.g. Doyas Villa)" required />
+            <input type="tel" id="ctPhone" placeholder="Phone / WhatsApp Number" required />
+          </div>
+          <div class="two-col">
+            <input type="text" id="ctUsername" placeholder="Login Username (e.g. doyas_ct)" required />
+            <input type="password" id="ctPassword" placeholder="Set Login Password" required />
+          </div>
+          <label class="file-label">Caretaker Profile Picture (Visible to Students):</label>
+          <input type="file" id="ctPhotoInput" accept="image/*" />
+          <button type="submit" class="btn-primary">Create Caretaker Profile</button>
+        </form>
+
+        <div>
+          <h4>Active Villa Caretakers</h4>
+          <div id="caretakersDirectory" class="caretakers-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CARETAKER DASHBOARD (Scoped strictly to the logged-in Caretaker's Villa, or all for Admin) -->
+    <section id="caretakerDashboard" class="hidden">
+      <!-- Caretaker Own Profile Card -->
+      <div id="caretakerProfileBanner" class="profile-banner"></div>
+
+      <!-- Add / Edit Rooms -->
+      <div class="manage-panel">
+        <div class="manage-grid">
+          <div class="manage-box">
+            <h3>Add Room to Your Villa</h3>
+            <p class="upload-hint">Add a new room or flat under your assigned villa.</p>
+            <form id="addRoomForm" class="manage-form">
+              <input type="text" id="newVillaName" placeholder="Villa Name" required />
+              <div class="two-col">
+                <select id="newRoomRow">
+                  <option value="A">Row A</option>
+                  <option value="B">Row B</option>
+                  <option value="C">Row C</option>
+                  <option value="D">Row D</option>
+                  <option value="E">Row E</option>
+                  <option value="F">Row F</option>
+                </select>
+                <input type="text" id="newRoomNumber" placeholder="Room / Flat (e.g. A1)" required />
+              </div>
+              <div class="two-col">
+                <input type="text" id="newRoomType" placeholder="Type (e.g. Self-Contain)" required />
+                <input type="number" id="newRoomPrice" placeholder="Price in ₦ (e.g. 300000)" min="1000" required />
+              </div>
+              <input type="text" id="newRoomFeatures" placeholder="Features (e.g. Water, NEPA, Generator)" required />
+              <button type="submit" class="btn-primary">Add Room</button>
+            </form>
+          </div>
+
+          <div class="manage-box">
+            <h3>Edit Room Price & Features</h3>
+            <p class="upload-hint">Update price or amenities for rooms in your villa.</p>
+            <form id="editRoomForm" class="manage-form">
+              <select id="editRoomSelect"></select>
+              <input type="number" id="editRoomPrice" placeholder="Session Price in ₦" min="1000" required />
+              <input type="text" id="editRoomFeatures" placeholder="Room features & amenities" required />
+              <button type="submit" class="btn-primary">Save Room Changes</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- Direct Photo Upload -->
+      <section class="upload-panel">
+        <h3>Upload Room Photo</h3>
+        <p class="upload-hint">Select one of your rooms and upload a clear photo for students to inspect.</p>
+        <div class="upload-controls">
+          <select id="uploadRoomSelect"></select>
+          <input type="file" id="roomPhotoInput" accept="image/*" />
+          <button type="button" id="savePhotoBtn" class="btn-primary">Save Photo to Room</button>
+          <button type="button" id="removePhotoBtn" class="btn-waitlist">Remove Photo</button>
+        </div>
+        <div id="photoPreviewBox" class="photo-preview-box hidden">
+          <span>Preview:</span>
+          <img id="photoPreviewImg" alt="Selected room preview" />
+        </div>
+      </section>
+
+      <!-- Villa Bookings & Waitlist Log -->
+      <section class="records-panel">
+        <h3>Your Villa's Bookings & Waitlist Records</h3>
+        <p class="upload-hint">Students who reserved or joined the waitlist for your villa.</p>
+        <div id="recordsList" class="records-list"></div>
+      </section>
+    </section>
+
+    <!-- Rooms Grid -->
+    <div id="roomsGrid" class="rooms-grid"></div>
+  </main>
+
+  <!-- Student Booking / Waitlist Modal -->
+  <div id="bookingModal" class="modal hidden">
+    <div class="modal-content">
+      <span id="closeModal" class="close-btn">&times;</span>
+      <h3 id="modalTitle">Book Room</h3>
+      <p id="modalDetails"></p>
+
+      <form id="bookingForm">
+        <label for="studentName">Full Name</label>
+        <input type="text" id="studentName" placeholder="e.g. Chinedu Okafor" required />
+
+        <label for="studentPhone">WhatsApp / Phone Number</label>
+        <input type="tel" id="studentPhone" placeholder="e.g. 08012345678" required />
+
+        <label for="studentDept">Department & Level</label>
+        <input type="text" id="studentDept" placeholder="e.g. Computer Science, 200L" required />
+
+        <button type="submit" id="submitBookingBtn" class="btn-primary">Confirm Reservation</button>
+      </form>
+
+      <div id="confirmationBox" class="confirmation-box hidden">
+        <h4 id="confirmationHeading">Reservation Recorded</h4>
+        <div id="confirmationDetails" class="confirmation-details"></div>
+        <button type="button" id="doneModalBtn" class="btn-primary">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Caretaker / Admin Login Modal -->
+  <div id="loginModal" class="modal hidden">
+    <div class="modal-content">
+      <span id="closeLoginModal" class="close-btn">&times;</span>
+      <h3>Caretaker & Admin Login</h3>
+      <p>Sign in with your assigned username and password.</p>
+
+      <form id="loginForm">
+        <label for="loginUsername">Username</label>
+        <input type="text" id="loginUsername" placeholder="e.g. shiloh_ct or admin" required />
+
+        <label for="loginPassword">Password</label>
+        <input type="password" id="loginPassword" placeholder="Enter password" required />
+
+        <p id="loginErrorMsg" class="error-text hidden">Invalid username or password.</p>
+        <button type="submit" class="btn-primary">Sign In</button>
+      </form>
+
+      <div class="login-hint-box">
+        <strong>Starter Accounts (For Testing):</strong><br />
+        • Shiloh Caretaker: <code>shiloh_ct</code> / <code>shiloh2026</code><br />
+        • Platform Admin (You): <code>admin</code> / <code>admin2026</code>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
