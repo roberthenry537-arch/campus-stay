@@ -165,18 +165,30 @@
         <label for="studentName">Full Name</label>
         <input type="text" id="studentName" placeholder="e.g. Chinedu Okafor" required />
 
-        <label for="studentPhone">WhatsApp / Phone Number</label>
-        <input type="tel" id="studentPhone" placeholder="e.g. 08012345678" required />
+        <label for="studentEmail">Email Address (For Paystack Receipt)</label>
+        <input type="email" id="studentEmail" placeholder="e.g. chinedu@student.edu.ng" required />
+
+        <label for="studentWhatsapp">WhatsApp Number</label>
+        <input type="tel" id="studentWhatsapp" placeholder="e.g. 08012345678" required />
+
+        <label for="studentPhone">Alternative Call / SMS Number (Optional)</label>
+        <input type="tel" id="studentPhone" placeholder="e.g. 08087654321" />
 
         <label for="studentDept">Department & Level</label>
         <input type="text" id="studentDept" placeholder="e.g. Computer Science, 200L" required />
 
-        <button type="submit" id="submitBookingBtn" class="btn-primary">Confirm Reservation</button>
+        <p id="bookingFormError" class="error-text hidden"></p>
+
+        <div class="modal-actions">
+          <button type="submit" id="paystackBtn" class="btn-primary">Pay Online with Paystack</button>
+          <button type="button" id="reserveWhatsAppBtn" class="btn-outline">Reserve & Chat Caretaker</button>
+        </div>
       </form>
 
       <div id="confirmationBox" class="confirmation-box hidden">
         <h4 id="confirmationHeading">Reservation Recorded</h4>
         <div id="confirmationDetails" class="confirmation-details"></div>
+        <div id="confirmationActions" class="confirmation-actions"></div>
         <button type="button" id="doneModalBtn" class="btn-primary">Done</button>
       </div>
     </div>

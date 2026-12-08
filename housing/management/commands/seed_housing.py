@@ -4,7 +4,7 @@ from housing.models import Room, Villa
 
 SHILOH_ROWS = {
     "A": [f"A{i}" for i in range(1, 9)],  # A1 - A8
-    "B": [f"B{i}" for i in range(1, 10)],  # B1 - B9
+    "B": [f"B{i}" for i in range(1, 9)],  # B1 - B8
     "C": [f"C{i}" for i in range(1, 4)],  # C1 - C3
     "D": [f"D{i}" for i in range(1, 4)],  # D1 - D3
     "E": [f"E{i}" for i in range(1, 4)],  # E1 - E3
@@ -18,13 +18,20 @@ NEIGHBORING_VILLAS = [
 
 
 class Command(BaseCommand):
-    help = "Seed Shiloh Villa (Rows A-F, N300,000), Doyas Villa, and Camp David."
+    help = "Seed Shiloh Villa (Rows A-B: 1-8, Rows C-F: 1-3, N300,000), Doyas Villa, and Camp David."
 
     def handle(self, *args, **options):
         shiloh, _ = Villa.objects.get_or_create(
             name="Shiloh Villa",
             defaults={"area_note": "Primary student estate (Rows A-F)"},
         )
+
+        # Remove any unbooked A9/B9 rooms if they were previously created
+        Room.objects.filter(
+            villa=shiloh,
+            room_number__in=["A9", "B9"],
+            is_booked=False,
+        ).delete()
 
         created_rooms = 0
         for row_code, room_numbers in SHILOH_ROWS.items():

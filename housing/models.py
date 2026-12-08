@@ -30,6 +30,7 @@ class CaretakerProfile(models.Model):
     )
     full_name = models.CharField(max_length=150)
     phone = models.CharField(max_length=30)
+    whatsapp_number = models.CharField(max_length=30, blank=True)
     profile_photo = models.ImageField(upload_to="caretakers/", blank=True, null=True)
     is_super_admin = models.BooleanField(default=False)
 
@@ -74,12 +75,26 @@ class BookingRecord(models.Model):
         ("WAITLIST", "Waitlist"),
     ]
 
+    PAYMENT_STATUS_CHOICES = [
+        ("PENDING", "Pending"),
+        ("PAID", "Paid"),
+        ("FAILED", "Failed"),
+        ("NOT_APPLICABLE", "Not Applicable"),
+    ]
+
     room = models.ForeignKey(Room, on_delete=models.CASCADE, related_name="bookings")
     entry_type = models.CharField(max_length=15, choices=ENTRY_CHOICES)
     student_name = models.CharField(max_length=150)
     student_phone = models.CharField(max_length=30)
+    student_whatsapp = models.CharField(max_length=30, blank=True)
     student_dept = models.CharField(max_length=150)
     price_at_booking = models.PositiveIntegerField()
+    payment_reference = models.CharField(max_length=100, blank=True, db_index=True)
+    payment_status = models.CharField(
+        max_length=20,
+        choices=PAYMENT_STATUS_CHOICES,
+        default="NOT_APPLICABLE",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

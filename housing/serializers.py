@@ -22,6 +22,7 @@ class CaretakerProfileSerializer(serializers.ModelSerializer):
             "villa_name",
             "full_name",
             "phone",
+            "whatsapp_number",
             "profile_photo",
             "profile_photo_url",
             "is_super_admin",
@@ -78,8 +79,19 @@ class BookingRecordSerializer(serializers.ModelSerializer):
             "entry_type",
             "student_name",
             "student_phone",
+            "student_whatsapp",
             "student_dept",
             "price_at_booking",
+            "payment_reference",
+            "payment_status",
             "created_at",
         ]
-        read_only_fields = ["id", "room_number", "villa_name", "price_at_booking", "created_at"]
+        read_only_fields = [
+            "id",
+            "room_number",
+            "villa_name",
+            "price_at_booking",
+            "payment_reference",
+            "payment_status",
+            "created_at",
+        ]

@@ -1,7 +1,11 @@
-from django.shortcuts import render
+import os
+import uuid
+from decimal import Decimal
 
-# Create your views here.
+import requests
+from django.conf import settings
 from django.contrib.auth import authenticate, login, logout
+from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import ensure_csrf_cookie
@@ -17,6 +21,15 @@ from .serializers import (
     RoomSerializer,
     VillaSerializer,
 )
+
+PAYSTACK_BASE_URL = "https://api.paystack.co"
+
+
+def _get_paystack_secret_key():
+    key = getattr(settings, "PAYSTACK_SECRET_KEY", "") or os.environ.get(
+        "PAYSTACK_SECRET_KEY", ""
+    )
+    return str(key).strip()
 
 
 def _get_caretaker_profile(user):
@@ -42,6 +55,17 @@ def _can_manage_villa(profile, villa_id):
     if profile.is_super_admin:
         return True
     return profile.villa_id is not None and int(profile.villa_id) == int(villa_id)
+
+
+def _paystack_headers(secret_key):
+    return {
+        "Authorization": f"Bearer {secret_key}",
+        "Content-Type": "application/json",
+    }
+
+
+def _to_kobo(amount):
+    return int((Decimal(str(amount)) * Decimal("100")).quantize(Decimal("1")))
 
 
 class CSRFTokenView(APIView):
@@ -196,11 +220,16 @@ class BookingCreateListView(APIView):
         entry_type = str(request.data.get("entry_type", "BOOKING")).upper()
         student_name = str(request.data.get("student_name", "")).strip()
         student_phone = str(request.data.get("student_phone", "")).strip()
+        student_whatsapp = str(
+            request.data.get("student_whatsapp", student_phone)
+        ).strip()
         student_dept = str(request.data.get("student_dept", "")).strip()
 
-        if not all([room_id, student_name, student_phone, student_dept]):
+        if not all([room_id, student_name, student_phone, student_whatsapp, student_dept]):
             return Response(
-                {"detail": "Room, student name, phone, and department are required."},
+                {
+                    "detail": "Room, student name, phone, WhatsApp number, and department are required."
+                },
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -222,14 +251,18 @@ class BookingCreateListView(APIView):
             room.booked_by_name = student_name
             room.save(update_fields=["is_booked", "booked_by_name"])
 
-        record = BookingRecord.objects.create(
-            room=room,
-            entry_type=entry_type,
-            student_name=student_name,
-            student_phone=student_phone,
-            student_dept=student_dept,
-            price_at_booking=room.price,
-        )
+        create_kwargs = {
+            "room": room,
+            "entry_type": entry_type,
+            "student_name": student_name,
+            "student_phone": student_phone,
+            "student_dept": student_dept,
+            "price_at_booking": room.price,
+        }
+        if hasattr(BookingRecord, "student_whatsapp"):
+            create_kwargs["student_whatsapp"] = student_whatsapp
+
+        record = BookingRecord.objects.create(**create_kwargs)
 
         return Response(
             {
@@ -237,6 +270,200 @@ class BookingCreateListView(APIView):
                 "room": RoomSerializer(room, context={"request": request}).data,
             },
             status=status.HTTP_201_CREATED,
+        )
+
+
+class PaystackInitializeView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        secret_key = _get_paystack_secret_key()
+        if not secret_key:
+            return Response(
+                {"detail": "Paystack is not configured on the server yet."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+
+        room_id = request.data.get("room")
+        student_name = str(request.data.get("student_name", "")).strip()
+        student_email = str(request.data.get("student_email", "")).strip()
+        student_phone = str(request.data.get("student_phone", "")).strip()
+        student_whatsapp = str(
+            request.data.get("student_whatsapp", student_phone)
+        ).strip()
+        student_dept = str(request.data.get("student_dept", "")).strip()
+        callback_url = str(request.data.get("callback_url", "")).strip()
+
+        if not all([room_id, student_name, student_email, student_phone, student_dept]):
+            return Response(
+                {
+                    "detail": "Room, student name, email, phone/WhatsApp, and department are required."
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        room = get_object_or_404(Room.objects.select_related("villa"), pk=room_id)
+        if room.is_booked:
+            return Response(
+                {"detail": "This room is already booked. Please join the waitlist."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        reference = f"CS-{uuid.uuid4().hex[:12].upper()}"
+        amount_kobo = _to_kobo(room.price)
+
+        payload = {
+            "email": student_email,
+            "amount": amount_kobo,
+            "currency": "NGN",
+            "reference": reference,
+            "metadata": {
+                "room_id": room.id,
+                "room_code": getattr(room, "room_number", room.id),
+                "villa_name": room.villa.name,
+                "student_name": student_name,
+                "student_phone": student_phone,
+                "student_whatsapp": student_whatsapp,
+                "student_dept": student_dept,
+            },
+        }
+        if callback_url:
+            payload["callback_url"] = callback_url
+
+        try:
+            resp = requests.post(
+                f"{PAYSTACK_BASE_URL}/transaction/initialize",
+                json=payload,
+                headers=_paystack_headers(secret_key),
+                timeout=20,
+            )
+            body = resp.json()
+        except requests.RequestException:
+            return Response(
+                {"detail": "Unable to reach Paystack right now. Please try again."},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+
+        if not resp.ok or not body.get("status"):
+            return Response(
+                {"detail": body.get("message", "Paystack initialization failed.")},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        record_kwargs = {
+            "room": room,
+            "entry_type": "BOOKING",
+            "student_name": student_name,
+            "student_phone": student_phone,
+            "student_dept": student_dept,
+            "price_at_booking": room.price,
+        }
+        if hasattr(BookingRecord, "student_whatsapp"):
+            record_kwargs["student_whatsapp"] = student_whatsapp
+        if hasattr(BookingRecord, "payment_reference"):
+            record_kwargs["payment_reference"] = reference
+        if hasattr(BookingRecord, "payment_status"):
+            record_kwargs["payment_status"] = "PENDING"
+
+        record = BookingRecord.objects.create(**record_kwargs)
+        paystack_data = body.get("data", {})
+
+        return Response(
+            {
+                "reference": paystack_data.get("reference", reference),
+                "authorization_url": paystack_data.get("authorization_url"),
+                "access_code": paystack_data.get("access_code"),
+                "booking": BookingRecordSerializer(record).data,
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class PaystackVerifyView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request):
+        reference = str(request.query_params.get("reference", "")).strip()
+        if not reference:
+            return Response(
+                {"detail": "Payment reference is required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        secret_key = _get_paystack_secret_key()
+        if not secret_key:
+            return Response(
+                {"detail": "Paystack is not configured on the server yet."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+
+        try:
+            resp = requests.get(
+                f"{PAYSTACK_BASE_URL}/transaction/verify/{reference}",
+                headers=_paystack_headers(secret_key),
+                timeout=20,
+            )
+            body = resp.json()
+        except requests.RequestException:
+            return Response(
+                {"detail": "Could not verify payment with Paystack right now."},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+
+        tx_data = body.get("data") or {}
+        if not resp.ok or not body.get("status") or tx_data.get("status") != "success":
+            return Response(
+                {
+                    "paid": False,
+                    "status": tx_data.get("status", "failed"),
+                    "detail": body.get("message", "Payment has not succeeded."),
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        with transaction.atomic():
+            record = BookingRecord.objects.select_for_update().select_related("room").filter(
+                payment_reference=reference
+            ).first() if hasattr(BookingRecord, "payment_reference") else None
+
+            if not record:
+                return Response(
+                    {"detail": "No booking record matches this reference."},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+
+            expected_kobo = _to_kobo(record.price_at_booking)
+            if int(tx_data.get("amount", 0)) < expected_kobo:
+                return Response(
+                    {"detail": "Paid amount is less than the room session price."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            room = Room.objects.select_for_update().get(pk=record.room_id)
+            if room.is_booked and room.booked_by_name and room.booked_by_name != record.student_name:
+                return Response(
+                    {
+                        "paid": True,
+                        "conflict": True,
+                        "detail": "Payment succeeded, but this room was just claimed. Contact the caretaker.",
+                    },
+                    status=status.HTTP_409_CONFLICT,
+                )
+
+            room.is_booked = True
+            room.booked_by_name = record.student_name
+            room.save(update_fields=["is_booked", "booked_by_name"])
+
+            if hasattr(record, "payment_status"):
+                record.payment_status = "PAID"
+                record.save(update_fields=["payment_status"])
+
+        return Response(
+            {
+                "paid": True,
+                "reference": reference,
+                "booking": BookingRecordSerializer(record).data,
+                "room": RoomSerializer(room, context={"request": request}).data,
+            }
         )
 
 

@@ -114,9 +114,13 @@ const closeModal = document.getElementById("closeModal");
 const modalTitle = document.getElementById("modalTitle");
 const modalDetails = document.getElementById("modalDetails");
 const bookingForm = document.getElementById("bookingForm");
+const bookingFormError = document.getElementById("bookingFormError");
+const paystackBtn = document.getElementById("paystackBtn");
+const reserveWhatsAppBtn = document.getElementById("reserveWhatsAppBtn");
 const confirmationBox = document.getElementById("confirmationBox");
 const confirmationHeading = document.getElementById("confirmationHeading");
 const confirmationDetails = document.getElementById("confirmationDetails");
+const confirmationActions = document.getElementById("confirmationActions");
 const doneModalBtn = document.getElementById("doneModalBtn");
 
 // 3. Normalization & Helpers
@@ -131,6 +135,7 @@ function normalizeProfile(apiProfile) {
     villaId: apiProfile.villa,
     villa: isAdmin ? "ALL" : apiProfile.villa_name || "Assigned Villa",
     phone: apiProfile.phone || "",
+    whatsappNumber: apiProfile.whatsapp_number || apiProfile.phone || "",
     photo: apiProfile.profile_photo_url || apiProfile.profile_photo || null,
     isSuperAdmin: isAdmin,
   };
@@ -165,9 +170,31 @@ function getManagedRooms() {
 function getCaretakerForVilla(room) {
   return caretakers.find(
     (ct) =>
-      (room.villaId && ct.villaId && Number(ct.villaId) === Number(room.villaId)) ||
+      (room.villaId && ct.villa && Number(ct.villa) === Number(room.villaId)) ||
       (ct.villa_name && ct.villa_name.toLowerCase() === room.villa.toLowerCase())
   );
+}
+
+function buildWhatsAppUrl(rawPhone, message) {
+  if (!rawPhone) return null;
+  let digits = String(rawPhone).replace(/\D/g, "");
+  if (!digits) return null;
+  if (digits.startsWith("0") && digits.length === 11) {
+    digits = `234${digits.slice(1)}`;
+  }
+  return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+}
+
+function showBookingError(message) {
+  if (!bookingFormError) return;
+  bookingFormError.textContent = message;
+  bookingFormError.classList.remove("hidden");
+}
+
+function clearBookingError() {
+  if (!bookingFormError) return;
+  bookingFormError.textContent = "";
+  bookingFormError.classList.add("hidden");
 }
 
 async function refreshPublicData() {
@@ -231,13 +258,14 @@ function renderCaretakersDirectory() {
       ? `<img src="${photoUrl}" alt="${fullName}" class="caretaker-avatar" />`
       : `<div class="caretaker-avatar">${fullName.charAt(0).toUpperCase()}</div>`;
 
+    const contactNumber = ct.whatsapp_number || ct.phone || "N/A";
     const row = document.createElement("div");
     row.className = "caretaker-row-card";
     row.innerHTML = `
       ${avatarMarkup}
       <div>
         <strong>${fullName}</strong> — <span>${ct.villa_name || "Unassigned"}</span><br />
-        Phone: ${ct.phone || "N/A"} • Login: <code>${ct.username}</code>
+        WhatsApp / Phone: ${contactNumber} • Login: <code>${ct.username}</code>
       </div>
     `;
     caretakersDirectory.appendChild(row);
@@ -283,12 +311,13 @@ function renderCaretakerBanner() {
     ? `<img src="${currentUser.photo}" alt="${currentUser.fullName}" class="profile-banner-avatar" />`
     : `<div class="profile-banner-avatar">${currentUser.fullName.charAt(0).toUpperCase()}</div>`;
 
+  const contactLabel = currentUser.whatsappNumber || currentUser.phone || "N/A";
   caretakerProfileBanner.innerHTML = `
     <div class="profile-banner-info">
       ${avatarMarkup}
       <div>
         <strong>${currentUser.fullName}</strong> (${currentUser.role === "admin" ? "All Villas" : currentUser.villa})<br />
-        <small>Contact shown to students: ${currentUser.phone || "N/A"} • Username: ${currentUser.username}</small>
+        <small>WhatsApp / Phone: ${contactLabel} • Username: ${currentUser.username}</small>
       </div>
     </div>
     <div>
@@ -582,11 +611,18 @@ function renderRecords() {
     const formattedDate = entry.created_at
       ? new Date(entry.created_at).toLocaleString()
       : "";
+    const whatsappLine = entry.student_whatsapp
+      ? `WhatsApp: ${entry.student_whatsapp} • `
+      : "";
+    const paymentLine = entry.payment_status
+      ? `Payment: ${entry.payment_status}${entry.payment_reference ? ` (${entry.payment_reference})` : ""} • `
+      : "";
+
     item.innerHTML = `
       <strong>${entry.entry_type}: ${entry.villa_name} (${entry.room_number})</strong><br />
       Student: ${entry.student_name} (${entry.student_dept})<br />
-      Phone: ${entry.student_phone}<br />
-      Amount: ₦${Number(entry.price_at_booking).toLocaleString()} • <small>${formattedDate}</small>
+      ${whatsappLine}Phone: ${entry.student_phone}<br />
+      ${paymentLine}Amount: ₦${Number(entry.price_at_booking).toLocaleString()} • <small>${formattedDate}</small>
     `;
     recordsList.appendChild(item);
   });
@@ -669,13 +705,14 @@ function renderRooms() {
       const ctAvatar = ctPhoto
         ? `<img src="${ctPhoto}" alt="${ctName}" class="caretaker-avatar" />`
         : `<div class="caretaker-avatar">${ctName.charAt(0).toUpperCase()}</div>`;
+      const ctContact = caretaker.whatsapp_number || caretaker.phone || "N/A";
 
       caretakerChipMarkup = `
         <div class="caretaker-chip">
           ${ctAvatar}
           <div>
             <strong>${ctName}</strong><br />
-            <span>Verified Caretaker • ${caretaker.phone || "N/A"}</span>
+            <span>Verified Caretaker • ${ctContact}</span>
           </div>
         </div>
       `;
@@ -704,12 +741,61 @@ function renderRooms() {
   });
 }
 
-// 10. Booking & Waitlist Modal
+// 10. Booking, Paystack & WhatsApp Modal
+function getBookingFormValues() {
+  const studentName = document.getElementById("studentName")?.value.trim() || "";
+  const studentEmail = document.getElementById("studentEmail")?.value.trim() || "";
+  const studentWhatsapp = document.getElementById("studentWhatsapp")?.value.trim() || "";
+  const rawPhone = document.getElementById("studentPhone")?.value.trim() || "";
+  const studentPhone = rawPhone || studentWhatsapp;
+  const studentDept = document.getElementById("studentDept")?.value.trim() || "";
+  return { studentName, studentEmail, studentWhatsapp, studentPhone, studentDept };
+}
+
+function showConfirmation({
+  heading,
+  room,
+  studentName,
+  studentWhatsapp,
+  studentPhone,
+  studentDept,
+  statusText,
+  reference,
+}) {
+  if (!confirmationBox || !confirmationHeading || !confirmationDetails) return;
+
+  const caretaker = getCaretakerForVilla(room);
+  const caretakerPhone = caretaker ? caretaker.whatsapp_number || caretaker.phone : "";
+  const waMessage = `Hello${caretaker ? ` ${caretaker.full_name || ""}` : ""}, I am ${studentName} (${studentDept}). Regarding ${room.villa} — ${room.roomNumber} (₦${room.price.toLocaleString()}/session)${reference ? ` [Ref: ${reference}]` : ""}.`;
+  const waUrl = buildWhatsAppUrl(caretakerPhone, waMessage);
+
+  confirmationHeading.textContent = heading;
+  confirmationDetails.innerHTML = `
+    <strong>Lodge:</strong> ${room.villa} — ${room.roomNumber} (Row ${room.row})<br />
+    <strong>Student:</strong> ${studentName} (${studentDept})<br />
+    <strong>WhatsApp:</strong> ${studentWhatsapp || studentPhone}<br />
+    <strong>Session Fee:</strong> ₦${room.price.toLocaleString()}<br />
+    ${reference ? `<strong>Payment Ref:</strong> <code>${reference}</code><br />` : ""}
+    <strong>Status:</strong> ${statusText}
+  `;
+
+  if (confirmationActions) {
+    confirmationActions.innerHTML = waUrl
+      ? `<a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn-outline">Chat Caretaker on WhatsApp</a>`
+      : "";
+  }
+
+  if (bookingForm) bookingForm.classList.add("hidden");
+  confirmationBox.classList.remove("hidden");
+}
+
 function openBookingModal(roomId) {
   selectedRoomId = roomId;
   const room = rooms.find((r) => String(r.id) === String(roomId));
   if (!room || !bookingModal) return;
 
+  clearBookingError();
+  if (confirmationActions) confirmationActions.innerHTML = "";
   if (bookingForm) {
     bookingForm.reset();
     bookingForm.classList.remove("hidden");
@@ -718,12 +804,21 @@ function openBookingModal(roomId) {
 
   if (room.isBooked) {
     modalTitle.textContent = `Join Waitlist: ${room.villa} (${room.roomNumber})`;
-    modalDetails.textContent = `${room.roomNumber} is currently occupied. Enter your details to get notified first when it becomes free.`;
-    document.getElementById("submitBookingBtn").textContent = "Join Waitlist";
+    modalDetails.textContent = `${room.roomNumber} is currently occupied. Enter your details and WhatsApp number to get notified first when it becomes free.`;
+    if (paystackBtn) paystackBtn.classList.add("hidden");
+    if (reserveWhatsAppBtn) reserveWhatsAppBtn.textContent = "Join Waitlist";
   } else {
     modalTitle.textContent = `Book ${room.villa} — ${room.roomNumber}`;
     modalDetails.textContent = `${room.type} • ₦${room.price.toLocaleString()} / session`;
-    document.getElementById("submitBookingBtn").textContent = "Confirm Reservation";
+    if (paystackBtn) {
+      paystackBtn.classList.remove("hidden");
+      paystackBtn.disabled = false;
+      paystackBtn.textContent = "Pay Online with Paystack";
+    }
+    if (reserveWhatsAppBtn) {
+      reserveWhatsAppBtn.disabled = false;
+      reserveWhatsAppBtn.textContent = "Reserve & Chat Caretaker";
+    }
   }
 
   bookingModal.classList.remove("hidden");
@@ -731,6 +826,8 @@ function openBookingModal(roomId) {
 
 function closeBookingModal() {
   if (bookingModal) bookingModal.classList.add("hidden");
+  clearBookingError();
+  if (confirmationActions) confirmationActions.innerHTML = "";
   if (bookingForm) {
     bookingForm.reset();
     bookingForm.classList.remove("hidden");
@@ -738,56 +835,166 @@ function closeBookingModal() {
   if (confirmationBox) confirmationBox.classList.add("hidden");
 }
 
+async function handleReserveOrWaitlist() {
+  clearBookingError();
+  const room = rooms.find((r) => String(r.id) === String(selectedRoomId));
+  if (!room) return;
+
+  const { studentName, studentWhatsapp, studentPhone, studentDept } = getBookingFormValues();
+  if (!studentName || !studentWhatsapp || !studentDept) {
+    showBookingError("Please enter your full name, WhatsApp number, and department/level.");
+    return;
+  }
+
+  const wasBooked = room.isBooked;
+  const entryType = wasBooked ? "WAITLIST" : "BOOKING";
+
+  try {
+    if (reserveWhatsAppBtn) reserveWhatsAppBtn.disabled = true;
+    await apiRequest("/api/bookings/", {
+      method: "POST",
+      body: {
+        room: room.id,
+        entry_type: entryType,
+        student_name: studentName,
+        student_phone: studentPhone,
+        student_whatsapp: studentWhatsapp,
+        student_dept: studentDept,
+      },
+    });
+
+    await refreshPublicData();
+    if (currentUser) {
+      await refreshBookings();
+      renderRecords();
+    }
+    renderRooms();
+
+    showConfirmation({
+      heading: wasBooked ? "Added to Waitlist" : "Room Reservation Recorded",
+      room,
+      studentName,
+      studentWhatsapp,
+      studentPhone,
+      studentDept,
+      statusText: wasBooked
+        ? "Waiting for vacancy alert"
+        : "Reserved (reach out to caretaker or pay with Paystack)",
+    });
+  } catch (err) {
+    showBookingError(err.message);
+  } finally {
+    if (reserveWhatsAppBtn) reserveWhatsAppBtn.disabled = false;
+  }
+}
+
+if (reserveWhatsAppBtn) {
+  reserveWhatsAppBtn.addEventListener("click", handleReserveOrWaitlist);
+}
+
 if (bookingForm) {
   bookingForm.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const studentName = document.getElementById("studentName").value.trim();
-    const studentPhone = document.getElementById("studentPhone").value.trim();
-    const studentDept = document.getElementById("studentDept").value.trim();
+    clearBookingError();
     const room = rooms.find((r) => String(r.id) === String(selectedRoomId));
+    if (!room) return;
 
-    if (!studentName || !studentPhone || !studentDept || !room) return;
+    if (room.isBooked) {
+      await handleReserveOrWaitlist();
+      return;
+    }
 
-    const wasBooked = room.isBooked;
-    const entryType = wasBooked ? "WAITLIST" : "BOOKING";
+    const { studentName, studentEmail, studentWhatsapp, studentPhone, studentDept } =
+      getBookingFormValues();
+
+    if (!studentName || !studentEmail || !studentWhatsapp || !studentDept) {
+      showBookingError(
+        "Please fill in your full name, email, WhatsApp number, and department/level for Paystack checkout."
+      );
+      return;
+    }
+
+    const callbackUrl = `${window.location.origin}${window.location.pathname}`;
 
     try {
-      await apiRequest("/api/bookings/", {
+      if (paystackBtn) {
+        paystackBtn.disabled = true;
+        paystackBtn.textContent = "Redirecting to Paystack...";
+      }
+
+      const initData = await apiRequest("/api/payments/initialize/", {
         method: "POST",
         body: {
           room: room.id,
-          entry_type: entryType,
           student_name: studentName,
+          student_email: studentEmail,
           student_phone: studentPhone,
+          student_whatsapp: studentWhatsapp,
           student_dept: studentDept,
+          callback_url: callbackUrl,
         },
       });
 
-      await refreshPublicData();
-      if (currentUser) {
-        await refreshBookings();
-        renderRecords();
-      }
-      renderRooms();
-
-      if (confirmationHeading && confirmationDetails && confirmationBox) {
-        confirmationHeading.textContent = wasBooked
-          ? "Added to Waitlist"
-          : "Room Reservation Summary";
-        confirmationDetails.innerHTML = `
-          <strong>Lodge:</strong> ${room.villa} — ${room.roomNumber} (Row ${room.row})<br />
-          <strong>Student:</strong> ${studentName} (${studentDept})<br />
-          <strong>Phone:</strong> ${studentPhone}<br />
-          <strong>Session Fee:</strong> ₦${room.price.toLocaleString()}<br />
-          <strong>Status:</strong> ${wasBooked ? "Waiting for vacancy alert" : "Reserved (pending payment/confirmation)"}
-        `;
-        bookingForm.classList.add("hidden");
-        confirmationBox.classList.remove("hidden");
+      if (initData && initData.authorization_url) {
+        window.location.href = initData.authorization_url;
+      } else {
+        throw new Error("Paystack did not return a checkout URL.");
       }
     } catch (err) {
-      alert(err.message);
+      showBookingError(err.message);
+      if (paystackBtn) {
+        paystackBtn.disabled = false;
+        paystackBtn.textContent = "Pay Online with Paystack";
+      }
     }
   });
+}
+
+async function verifyPaystackReturnIfPresent() {
+  const params = new URLSearchParams(window.location.search);
+  const reference = params.get("reference") || params.get("trxref");
+  if (!reference) return;
+
+  // Clean URL query parameters so refreshing won't re-trigger verification
+  window.history.replaceState({}, document.title, window.location.pathname);
+
+  try {
+    const verifyData = await apiRequest(
+      `/api/payments/verify/?reference=${encodeURIComponent(reference)}`
+    );
+    await refreshPublicData();
+    if (currentUser) {
+      await refreshBookings();
+      renderRecords();
+    }
+    renderRooms();
+
+    const booking = verifyData?.booking || {};
+    const matchedRoom =
+      rooms.find((r) => String(r.id) === String(booking.room)) ||
+      rooms.find((r) => r.roomNumber === booking.room_number);
+
+    if (matchedRoom && bookingModal) {
+      selectedRoomId = matchedRoom.id;
+      clearBookingError();
+      if (bookingForm) bookingForm.classList.add("hidden");
+      showConfirmation({
+        heading: "Payment Verified & Room Booked",
+        room: matchedRoom,
+        studentName: booking.student_name || "Student",
+        studentWhatsapp: booking.student_whatsapp || booking.student_phone || "",
+        studentPhone: booking.student_phone || "",
+        studentDept: booking.student_dept || "",
+        statusText: "Paid via Paystack • Confirmed",
+        reference: verifyData.reference || reference,
+      });
+      bookingModal.classList.remove("hidden");
+    } else {
+      alert(`Payment verified (Ref: ${reference}). Your room booking is confirmed!`);
+    }
+  } catch (err) {
+    alert(`Payment verification check: ${err.message}`);
+  }
 }
 
 // 11. Caretaker & Admin Login / Logout Session
@@ -928,6 +1135,8 @@ if (statusFilter) statusFilter.addEventListener("change", renderRooms);
     } catch (_) {
       // Visitor is not logged in yet
     }
+
+    await verifyPaystackReturnIfPresent();
   } catch (err) {
     if (roomsGrid) {
       roomsGrid.innerHTML = `<p>Could not load rooms from server: ${err.message}</p>`;
