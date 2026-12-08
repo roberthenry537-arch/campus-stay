@@ -179,10 +179,21 @@ function buildWhatsAppUrl(rawPhone, message) {
   if (!rawPhone) return null;
   let digits = String(rawPhone).replace(/\D/g, "");
   if (!digits) return null;
-  if (digits.startsWith("0") && digits.length === 11) {
+  if (digits.startsWith("0")) {
     digits = `234${digits.slice(1)}`;
+  } else if (!digits.startsWith("234") && digits.length === 10) {
+    digits = `234${digits}`;
   }
   return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+}
+
+function getPaymentBadgeHtml(paymentStatus) {
+  const statusUpper = String(paymentStatus || "").toUpperCase();
+  if (!statusUpper) return "";
+  const isPaid = statusUpper === "PAID";
+  const badgeClass = isPaid ? "payment-badge paid" : "payment-badge pending";
+  const label = isPaid ? "PAID" : "PENDING";
+  return `<span class="${badgeClass}">${label}</span>`;
 }
 
 function showBookingError(message) {
@@ -614,15 +625,19 @@ function renderRecords() {
     const whatsappLine = entry.student_whatsapp
       ? `WhatsApp: ${entry.student_whatsapp} • `
       : "";
-    const paymentLine = entry.payment_status
-      ? `Payment: ${entry.payment_status}${entry.payment_reference ? ` (${entry.payment_reference})` : ""} • `
+    const badgeHtml = getPaymentBadgeHtml(entry.payment_status);
+    const refText = entry.payment_reference
+      ? ` <code>${entry.payment_reference}</code>`
       : "";
 
     item.innerHTML = `
-      <strong>${entry.entry_type}: ${entry.villa_name} (${entry.room_number})</strong><br />
+      <div class="record-top-row">
+        <strong>${entry.entry_type}: ${entry.villa_name} (${entry.room_number})</strong>
+        ${badgeHtml}
+      </div>
       Student: ${entry.student_name} (${entry.student_dept})<br />
       ${whatsappLine}Phone: ${entry.student_phone}<br />
-      ${paymentLine}Amount: ₦${Number(entry.price_at_booking).toLocaleString()} • <small>${formattedDate}</small>
+      Amount: ₦${Number(entry.price_at_booking).toLocaleString()}${refText} • <small>${formattedDate}</small>
     `;
     recordsList.appendChild(item);
   });
@@ -781,7 +796,7 @@ function showConfirmation({
 
   if (confirmationActions) {
     confirmationActions.innerHTML = waUrl
-      ? `<a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn-outline">Chat Caretaker on WhatsApp</a>`
+      ? `<a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn-outline btn-whatsapp">Chat Caretaker on WhatsApp</a>`
       : "";
   }
 
