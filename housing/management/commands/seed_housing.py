@@ -3,8 +3,8 @@ from housing.models import Room, Villa
 
 
 SHILOH_ROWS = {
-    "A": [f"A{i}" for i in range(1, 8)],  # A1 - A7
-    "B": [f"B{i}" for i in range(1, 8)],  # B1 - B7
+    "A": [f"A{i}" for i in range(1, 9)],  # A1 - A8
+    "B": [f"B{i}" for i in range(1, 9)],  # B1 - B8
     "C": [f"C{i}" for i in range(1, 4)],  # C1 - C3
     "D": [f"D{i}" for i in range(1, 4)],  # D1 - D3
     "E": [f"E{i}" for i in range(1, 4)],  # E1 - E3
