@@ -801,6 +801,7 @@ button,
   color: var(--text);
   margin-bottom: 1rem;
 }
+
 /* Campus Tag & Footer */
 .campus-tag {
   display: inline-block;
@@ -880,6 +881,7 @@ button,
   font-size: 0.83rem;
   color: #94a3b8;
 }
+
 .developer-card .dev-dept {
   margin-top: 0.2rem;
   font-size: 0.85rem;
@@ -924,6 +926,7 @@ button,
 .dev-btn-email:hover {
   background: rgba(255, 255, 255, 0.16);
 }
+
 .footer-bottom {
   max-width: 1150px;
   margin: 1.75rem auto 0;
@@ -1037,9 +1040,24 @@ button,
   .rooms-grid,
   .records-list,
   .manage-grid,
-  .two-col 
-  .footer-inner{
+  .two-col,
+  .footer-inner {
     grid-template-columns: 1fr;
+  }
+
+  .developer-card {
+    padding: 1rem;
+  }
+
+  .dev-contact-actions {
+    flex-direction: column;
+  }
+
+  .dev-btn {
+    width: 100%;
+    min-height: 44px;
+    text-align: center;
+    word-break: break-word;
   }
 
   /* Prevent iOS zoom on input focus & keep buttons easy to tap */
