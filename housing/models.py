@@ -47,6 +47,7 @@ class Room(models.Model):
         ("D", "Row D"),
         ("E", "Row E"),
         ("F", "Row F"),
+        ("G", "Row G"),
     ]
 
     villa = models.ForeignKey(Villa, on_delete=models.CASCADE, related_name="rooms")
