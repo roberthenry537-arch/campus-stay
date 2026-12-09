@@ -928,7 +928,7 @@ function renderRooms() {
         ${caretakerChipMarkup}
       </div>
       <div>
-        <div class="price">₦${room.price.toLocaleString()} <span>/ session</span></div>
+        <div class="price">₦${room.price.toLocaleString()} <span>/ annual</span></div>
         ${actionButton}
       </div>
     `;
