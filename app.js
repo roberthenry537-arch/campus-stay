@@ -257,10 +257,11 @@ function syncVillaFilterOptions() {
     villaFilter.appendChild(option);
   });
 
+  // Keep previous selection if still valid, otherwise stay on "All Villas"
   if (previousSelection && [...villaFilter.options].some((opt) => opt.value === previousSelection)) {
     villaFilter.value = previousSelection;
-  } else if (villaNames.includes("Shiloh Estate")) {
-    villaFilter.value = "Shiloh Estate";
+  } else {
+    villaFilter.value = "all";
   }
 }
 
@@ -613,68 +614,50 @@ if (removePhotoBtn) {
       await refreshPublicData();
       populateScopedRoomDropdowns();
       renderRooms();
+      alert(`Photo removed from ${targetRoom.villa} — ${targetRoom.roomNumber}`);
     } catch (err) {
       alert(err.message);
     }
   });
 }
 
-// 8. Render Scoped Bookings & Waitlist Log
+// 8. Records (Bookings & Waitlist)
 function renderRecords() {
-  if (!recordsList || !currentUser) return;
+  if (!recordsList) return;
   recordsList.innerHTML = "";
 
-  if (bookingRecords.length === 0) {
-    recordsList.innerHTML = `<p class="upload-hint">No bookings or waitlist entries recorded for this villa yet.</p>`;
+  if (!bookingRecords.length) {
+    recordsList.innerHTML = `<p class="upload-hint">No bookings or waitlist entries yet.</p>`;
     return;
   }
 
-  bookingRecords.forEach((entry) => {
+  bookingRecords.forEach((rec) => {
     const item = document.createElement("div");
     item.className = "record-item";
-    const formattedDate = entry.created_at
-      ? new Date(entry.created_at).toLocaleString()
-      : "";
-    const whatsappLine = entry.student_whatsapp
-      ? `WhatsApp: ${entry.student_whatsapp} • `
-      : "";
-    const badgeHtml = getPaymentBadgeHtml(entry.payment_status);
-    const refText = entry.payment_reference
-      ? ` <code>${entry.payment_reference}</code>`
-      : "";
+
+    const paymentBadge = getPaymentBadgeHtml(rec.payment_status);
+    const entryLabel = rec.entry_type === "WAITLIST" ? "Waitlist" : "Booking";
 
     item.innerHTML = `
       <div class="record-top-row">
-        <strong>${entry.entry_type}: ${entry.villa_name} (${entry.room_number})</strong>
-        ${badgeHtml}
+        <strong>${rec.student_name || "Student"}</strong>
+        ${paymentBadge}
       </div>
-      Student: ${entry.student_name} (${entry.student_dept})<br />
-      ${whatsappLine}Phone: ${entry.student_phone}<br />
-      Amount: ₦${Number(entry.price_at_booking).toLocaleString()}${refText} • <small>${formattedDate}</small>
+      <div>
+        ${rec.room_number || "Room"} • ${entryLabel}<br />
+        ${rec.student_dept || ""}<br />
+        WhatsApp: ${rec.student_whatsapp || rec.student_phone || "N/A"}
+      </div>
     `;
     recordsList.appendChild(item);
   });
 }
 
-// 9. Full-Width Top Auto-Sliding Villa Showcase
+// 9. Villa Showcase (Hero Carousel)
 function stopShowcaseAutoSlide() {
   if (showcaseTimerId) {
     clearInterval(showcaseTimerId);
     showcaseTimerId = null;
-  }
-}
-
-function goToShowcaseSlide(index) {
-  if (!showcaseTrack || showcaseSlides.length === 0) return;
-  const total = showcaseSlides.length;
-  currentSlideIndex = ((index % total) + total) % total;
-  showcaseTrack.style.transform = `translateX(-${currentSlideIndex * 100}%)`;
-
-  if (showcaseDots) {
-    const dots = showcaseDots.querySelectorAll(".showcase-dot");
-    dots.forEach((dot, idx) => {
-      dot.classList.toggle("active", idx === currentSlideIndex);
-    });
   }
 }
 
@@ -683,55 +666,43 @@ function startShowcaseAutoSlide() {
   if (showcaseSlides.length <= 1) return;
   showcaseTimerId = setInterval(() => {
     goToShowcaseSlide(currentSlideIndex + 1);
-  }, 4000); // slides automatically every 4 seconds
+  }, 5000);
 }
 
 function syncShowcaseDots(count) {
   if (!showcaseDots) return;
-  showcaseDots.innerHTML = Array.from({ length: count })
-    .map(
-      (_, idx) =>
-        `<button type="button" class="showcase-dot ${idx === 0 ? "active" : ""}" aria-label="Go to slide ${idx + 1}" onclick="goToShowcaseSlide(${idx})"></button>`
-    )
-    .join("");
+  showcaseDots.innerHTML = "";
+  for (let i = 0; i < count; i++) {
+    const dot = document.createElement("button");
+    dot.type = "button";
+    dot.className = `showcase-dot${i === currentSlideIndex ? " active" : ""}`;
+    dot.setAttribute("aria-label", `Go to slide ${i + 1}`);
+    dot.addEventListener("click", () => {
+      goToShowcaseSlide(i);
+      startShowcaseAutoSlide();
+    });
+    showcaseDots.appendChild(dot);
+  }
 }
 
-function handleBrokenShowcaseSlide(imgEl) {
-  const slideEl = imgEl.closest(".showcase-slide");
-  if (slideEl) {
-    slideEl.remove();
-  }
-  const remainingCount = showcaseTrack
-    ? showcaseTrack.querySelectorAll(".showcase-slide").length
-    : 0;
+function goToShowcaseSlide(index) {
+  if (!showcaseTrack || showcaseSlides.length === 0) return;
+  const total = showcaseSlides.length;
+  currentSlideIndex = ((index % total) + total) % total;
+  showcaseTrack.style.transform = `translateX(-${currentSlideIndex * 100}%)`;
+  syncShowcaseDots(total);
+}
 
-  if (remainingCount === 0) {
-    stopShowcaseAutoSlide();
-    showcaseSlides = [];
-    if (villaShowcase) villaShowcase.classList.add("hidden");
-    if (showcaseDots) showcaseDots.innerHTML = "";
-    return;
-  }
-
-  showcaseSlides = Array.from({ length: remainingCount });
-  if (showcaseCountBadge) {
-    showcaseCountBadge.textContent = `${remainingCount} Photo ${remainingCount === 1 ? "Room" : "Rooms"}`;
-  }
-  if (prevSlideBtn) {
-    prevSlideBtn.classList.toggle("hidden", remainingCount <= 1);
-  }
-  if (nextSlideBtn) {
-    nextSlideBtn.classList.toggle("hidden", remainingCount <= 1);
-  }
-  syncShowcaseDots(remainingCount);
-  goToShowcaseSlide(0);
-  startShowcaseAutoSlide();
+function handleBrokenShowcaseSlide(img) {
+  const slide = img.closest(".showcase-slide");
+  if (slide) slide.remove();
+  // Re-render after a short delay if needed
 }
 
 function renderVillaShowcase() {
   if (!villaShowcase || !showcaseTrack) return;
 
-  // Pick rooms that have photos; prioritize available rooms first
+  // Prefer available rooms that have photos
   const roomsWithPhotos = rooms.filter((r) => Boolean(r.photo));
   const availableWithPhotos = roomsWithPhotos.filter((r) => !r.isBooked);
   showcaseSlides =
@@ -823,13 +794,13 @@ if (showcaseViewport) {
   showcaseViewport.addEventListener("touchend", startShowcaseAutoSlide, { passive: true });
 }
 
-// 10. Render Room Cards
+// 10. Render Room Cards (Updated with sorting + dynamic title)
 function renderRooms() {
   const selectedVilla = villaFilter ? villaFilter.value : "all";
   const selectedRow = rowFilter ? rowFilter.value : "all";
-  const selectedStatus = statusFilter ? statusFilter.value : "all";
+  const selectedStatus = statusFilter ? statusFilter.value : "available";
 
-  const filteredRooms = rooms.filter((room) => {
+  let filteredRooms = rooms.filter((room) => {
     if (currentUser && currentUser.role === "caretaker") {
       if (room.villa.toLowerCase() !== currentUser.villa.toLowerCase()) return false;
     } else if (selectedVilla !== "all" && room.villa !== selectedVilla) {
@@ -845,9 +816,31 @@ function renderRooms() {
     return matchesRow && matchesStatus;
   });
 
+  // Sort: Available rooms first, then Booked
+  filteredRooms.sort((a, b) => Number(a.isBooked) - Number(b.isBooked));
+
   const availableTotal = filteredRooms.filter((r) => !r.isBooked).length;
+  const bookedTotal = filteredRooms.length - availableTotal;
+
   if (roomCount) {
-    roomCount.textContent = `${availableTotal} Available / ${filteredRooms.length} Total`;
+    if (selectedStatus === "available") {
+      roomCount.textContent = `${availableTotal} Available`;
+    } else if (selectedStatus === "booked") {
+      roomCount.textContent = `${bookedTotal} Booked`;
+    } else {
+      roomCount.textContent = `${availableTotal} Available · ${bookedTotal} Booked · ${filteredRooms.length} Total`;
+    }
+  }
+
+  // Dynamic section title
+  if (viewTitle) {
+    if (selectedStatus === "available") {
+      viewTitle.textContent = "Available Lodges & Rooms";
+    } else if (selectedStatus === "booked") {
+      viewTitle.textContent = "Booked / Occupied Rooms";
+    } else {
+      viewTitle.textContent = "Lodges & Rooms";
+    }
   }
 
   if (!roomsGrid) return;
@@ -884,7 +877,7 @@ function renderRooms() {
     } else {
       actionButton = `
         <button class="btn-waitlist" onclick="openBookingModal(${room.id})">
-          Fully Booked — Join Waitlist
+          Join Waitlist
         </button>
       `;
     }
@@ -1205,7 +1198,7 @@ async function applyAuthSession(user) {
     if (loggedInUserBadge) loggedInUserBadge.classList.add("hidden");
     if (adminPanel) adminPanel.classList.add("hidden");
     if (caretakerDashboard) caretakerDashboard.classList.add("hidden");
-    if (viewTitle) viewTitle.textContent = "Available Apartments & Lodges";
+    if (viewTitle) viewTitle.textContent = "Available Lodges & Rooms";
     pendingPhotoFile = null;
     pendingPhotoPreviewUrl = null;
     if (roomPhotoInput) roomPhotoInput.value = "";

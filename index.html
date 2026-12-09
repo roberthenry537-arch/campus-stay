@@ -3,8 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CampusStay | Federal University Wukari (FUW) <Off-Campus> Housing</Off-Campus>
-  </title>
+  <title>CampusStay | Off-Campus Student Housing near FUW Wukari</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -13,30 +12,31 @@
   <header class="navbar">
     <div class="logo">
       Campus<span>Stay</span>
-      <small class="campus-tag">Fuw . Wukari</small>
+      <small class="campus-tag">FUW · Wukari</small>
     </div>
     <nav>
-      <a href="#villas">Explore Villas</a>
+      <a href="#villas">Explore Lodges</a>
       <span id="loggedInUserBadge" class="user-pill hidden"></span>
       <button id="portalAuthBtn" class="btn-outline">Caretaker / Admin Login</button>
     </nav>
   </header>
+
   <!-- Full-Width Top Villa Slideshow -->
   <section id="villaShowcase" class="hero-slideshow hidden" aria-label="Featured Villas Banner">
-  <div id="showcaseViewport" class="hero-slideshow-viewport">
-    <div id="showcaseTrack" class="hero-slideshow-track"></div>
+    <div id="showcaseViewport" class="hero-slideshow-viewport">
+      <div id="showcaseTrack" class="hero-slideshow-track"></div>
 
-    <button type="button" id="prevSlideBtn" class="showcase-arrow prev" aria-label="Previous slide">&#10094;</button>
-    <button type="button" id="nextSlideBtn" class="showcase-arrow next" aria-label="Next slide">&#10095;</button>
+      <button type="button" id="prevSlideBtn" class="showcase-arrow prev" aria-label="Previous slide">&#10094;</button>
+      <button type="button" id="nextSlideBtn" class="showcase-arrow next" aria-label="Next slide">&#10095;</button>
 
-    <div id="showcaseDots" class="showcase-dots" aria-label="Slide indicators"></div>
-  </div>
+      <div id="showcaseDots" class="showcase-dots" aria-label="Slide indicators"></div>
+    </div>
   </section>
 
   <!-- Hero Section -->
   <section class="hero">
-    <h1>Find & Book Verified Student Lodges From Around Federal University Wukari</h1>
-    <p>Live room availability across Shiloh Estate, Doyas Villa, Camp David & neighboring estates in Wukari, Taraba State.</p>
+    <h1>Find & Book Verified Student Lodges Around Federal University Wukari</h1>
+    <p>Live room availability across Shiloh Estate, Doyas Villa, Camp David & neighbouring estates in Wukari, Taraba State.</p>
 
     <!-- Filter Controls -->
     <div class="filter-bar">
@@ -52,8 +52,8 @@
       </select>
 
       <select id="statusFilter">
-        <option value="all">All Statuses</option>
         <option value="available">Available Only</option>
+        <option value="all">All Statuses</option>
         <option value="booked">Booked / Occupied</option>
       </select>
     </div>
@@ -62,11 +62,11 @@
   <!-- Main Content -->
   <main id="villas" class="container">
     <div class="section-header">
-      <h2 id="viewTitle">Available Apartments & Lodges</h2>
+      <h2 id="viewTitle">Available Lodges & Rooms</h2>
       <span id="roomCount" class="badge">Loading...</span>
     </div>
 
-    <!-- SUPER ADMIN PANEL: Create Caretaker Profiles & Assign Villas (Visible only to Admin) -->
+    <!-- SUPER ADMIN PANEL -->
     <section id="adminPanel" class="admin-panel hidden">
       <h3>Super Admin: Caretaker Profiles & Villa Onboarding</h3>
       <p class="upload-hint">Create a caretaker account for any villa, upload their photo, and set their login password.</p>
@@ -94,12 +94,10 @@
       </div>
     </section>
 
-    <!-- CARETAKER DASHBOARD (Scoped strictly to the logged-in Caretaker's Villa, or all for Admin) -->
+    <!-- CARETAKER DASHBOARD -->
     <section id="caretakerDashboard" class="hidden">
-      <!-- Caretaker Own Profile Card -->
       <div id="caretakerProfileBanner" class="profile-banner"></div>
 
-      <!-- Add / Edit Rooms -->
       <div class="manage-panel">
         <div class="manage-grid">
           <div class="manage-box">
@@ -140,7 +138,6 @@
         </div>
       </div>
 
-      <!-- Direct Photo Upload -->
       <section class="upload-panel">
         <h3>Upload Room Photo</h3>
         <p class="upload-hint">Select one of your rooms and upload a clear photo for students to inspect.</p>
@@ -156,7 +153,6 @@
         </div>
       </section>
 
-      <!-- Villa Bookings & Waitlist Log -->
       <section class="records-panel">
         <h3>Your Villa's Bookings & Waitlist Records</h3>
         <p class="upload-hint">Students who reserved or joined the waitlist for your villa.</p>
@@ -233,44 +229,45 @@
       </div>
     </div>
   </div>
+
   <footer class="site-footer">
-  <div class="footer-inner">
-    <div class="footer-brand">
-      <strong>Campus<span>Stay</span> — Federal University Wukari</strong>
-      <p>Off-campus student lodge discovery &amp; room booking for FUW, Taraba State.</p>
-    </div>
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <strong>Campus<span>Stay</span> — Federal University Wukari</strong>
+        <p>Off-campus student lodge discovery &amp; room booking for FUW, Taraba State.</p>
+      </div>
 
-    <div class="developer-card">
-      <span class="dev-label">About the Developer</span>
-      <h4>Robert Henry</h4>
-      <p>Web Designer &amp; Full-Stack Developer • Student, Federal University Wukari (FUW), Taraba State</p>
-      <p class="dev-dept">Department: Computer Science</p>
-      <p class="dev-note">Built to help FUW students check verified off-campus room availability and prices remotely without stress.</p>
+      <div class="developer-card">
+        <span class="dev-label">About the Developer</span>
+        <h4>Robert Henry</h4>
+        <p>Web Designer &amp; Full-Stack Developer • Student, Federal University Wukari (FUW), Taraba State</p>
+        <p class="dev-dept">Department: Computer Science</p>
+        <p class="dev-note">Built to help FUW students check verified off-campus room availability and prices remotely without stress.</p>
 
-      <div class="dev-contact-actions">
-        <a
-          href="https://wa.me/2347062386309?text=Hello%20Robert%2C%20I%20saw%20CampusStay%20FUW%20and%20would%20like%20to%20connect."
-          target="_blank"
-          rel="noopener noreferrer"
-          class="dev-btn dev-btn-whatsapp"
-        >
-          Chat on WhatsApp
-        </a>
-       <a
-          href="https://mail.google.com/mail/?view=cm&to=roberthenry537@gmail.com&su=CampusStay%20FUW%20Inquiry"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="dev-btn dev-btn-email"
-        >
-          Email: roberthenry537@gmail.com
-        </a>
+        <div class="dev-contact-actions">
+          <a
+            href="https://wa.me/2347062386309?text=Hello%20Robert%2C%20I%20saw%20CampusStay%20FUW%20and%20would%20like%20to%20connect."
+            target="_blank"
+            rel="noopener noreferrer"
+            class="dev-btn dev-btn-whatsapp"
+          >
+            Chat on WhatsApp
+          </a>
+          <a
+            href="https://mail.google.com/mail/?view=cm&to=roberthenry537@gmail.com&su=CampusStay%20FUW%20Inquiry"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="dev-btn dev-btn-email"
+          >
+            Email: roberthenry537@gmail.com
+          </a>
+        </div>
       </div>
     </div>
-  </div>
-  <div class="footer-bottom">
-    &copy; 2026 CampusStay FUW. Designed &amp; Developed by Robert Henry.
-  </div>
-</footer>
+    <div class="footer-bottom">
+      &copy; 2026 CampusStay FUW. Designed &amp; Developed by Robert Henry.
+    </div>
+  </footer>
 
   <script src="app.js"></script>
 </body>
