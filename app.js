@@ -774,7 +774,7 @@ function renderVillaShowcase() {
             <h3>${room.roomNumber} — ${room.type}</h3>
             <p>${room.features}</p>
             <div class="showcase-footer-row">
-              <span class="showcase-price">₦${room.price.toLocaleString()} / session</span>
+              <span class="showcase-price">₦${room.price.toLocaleString()} / annual</span>
               <button
                 type="button"
                 class="btn-primary showcase-action-btn"
