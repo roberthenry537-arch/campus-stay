@@ -259,8 +259,8 @@ function syncVillaFilterOptions() {
 
   if (previousSelection && [...villaFilter.options].some((opt) => opt.value === previousSelection)) {
     villaFilter.value = previousSelection;
-  } else if (villaNames.includes("Shiloh Villa")) {
-    villaFilter.value = "Shiloh Villa";
+  } else if (villaNames.includes("Shiloh Estate")) {
+    villaFilter.value = "Shiloh Estate";
   }
 }
 
