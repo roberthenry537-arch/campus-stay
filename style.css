@@ -801,6 +801,95 @@ button,
   color: var(--text);
   margin-bottom: 1rem;
 }
+/* Campus Tag & Footer */
+.campus-tag {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--primary);
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  vertical-align: middle;
+  margin-left: 0.35rem;
+}
+
+.site-footer {
+  background: var(--heading);
+  color: #cbd5e1;
+  margin-top: 3.5rem;
+  padding: 2.5rem 5% 1.25rem;
+}
+
+.footer-inner {
+  max-width: 1150px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 1.75rem;
+  align-items: start;
+}
+
+.footer-brand strong {
+  font-size: 1.3rem;
+  color: #ffffff;
+}
+
+.footer-brand strong span {
+  color: #60a5fa;
+}
+
+.footer-brand p {
+  margin-top: 0.45rem;
+  font-size: 0.92rem;
+  color: #94a3b8;
+  max-width: 380px;
+}
+
+.developer-card {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  padding: 1.15rem 1.25rem;
+}
+
+.dev-label {
+  display: inline-block;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #60a5fa;
+  margin-bottom: 0.25rem;
+}
+
+.developer-card h4 {
+  color: #ffffff;
+  font-size: 1.1rem;
+  margin-bottom: 0.2rem;
+}
+
+.developer-card p {
+  font-size: 0.88rem;
+  color: #e2e8f0;
+}
+
+.developer-card .dev-note {
+  margin-top: 0.45rem;
+  font-size: 0.83rem;
+  color: #94a3b8;
+}
+
+.footer-bottom {
+  max-width: 1150px;
+  margin: 1.75rem auto 0;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  text-align: center;
+  font-size: 0.82rem;
+  color: #94a3b8;
+}
 
 /* Mobile & Small-Screen Polish (<= 640px) */
 @media (max-width: 640px) {
@@ -905,7 +994,8 @@ button,
   .rooms-grid,
   .records-list,
   .manage-grid,
-  .two-col {
+  .two-col 
+  .footer-inner{
     grid-template-columns: 1fr;
   }
 
