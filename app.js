@@ -313,6 +313,149 @@ if (createCaretakerForm) {
     }
   });
 }
+// Auto-Sliding Villa Showcase
+const villaShowcase = document.getElementById("villaShowcase");
+const showcaseViewport = document.getElementById("showcaseViewport");
+const showcaseTrack = document.getElementById("showcaseTrack");
+const showcaseDots = document.getElementById("showcaseDots");
+const showcaseCountBadge = document.getElementById("showcaseCountBadge");
+const prevSlideBtn = document.getElementById("prevSlideBtn");
+const nextSlideBtn = document.getElementById("nextSlideBtn");
+
+let showcaseSlides = [];
+let currentSlideIndex = 0;
+let showcaseTimerId = null;
+
+function stopShowcaseAutoSlide() {
+  if (showcaseTimerId) {
+    clearInterval(showcaseTimerId);
+    showcaseTimerId = null;
+  }
+}
+
+function goToShowcaseSlide(index) {
+  if (!showcaseTrack || showcaseSlides.length === 0) return;
+  const total = showcaseSlides.length;
+  currentSlideIndex = ((index % total) + total) % total;
+  showcaseTrack.style.transform = `translateX(-${currentSlideIndex * 100}%)`;
+
+  if (showcaseDots) {
+    const dots = showcaseDots.querySelectorAll(".showcase-dot");
+    dots.forEach((dot, idx) => {
+      dot.classList.toggle("active", idx === currentSlideIndex);
+    });
+  }
+}
+
+function startShowcaseAutoSlide() {
+  stopShowcaseAutoSlide();
+  if (showcaseSlides.length <= 1) return;
+  showcaseTimerId = setInterval(() => {
+    goToShowcaseSlide(currentSlideIndex + 1);
+  }, 4000); // slides automatically every 4 seconds
+}
+
+function renderVillaShowcase() {
+  if (!villaShowcase || !showcaseTrack) return;
+
+  // Pick rooms that have photos; prioritize available rooms first
+  const roomsWithPhotos = rooms.filter((r) => Boolean(r.photo));
+  const availableWithPhotos = roomsWithPhotos.filter((r) => !r.isBooked);
+  showcaseSlides =
+    availableWithPhotos.length > 0 ? availableWithPhotos : roomsWithPhotos;
+
+  stopShowcaseAutoSlide();
+  currentSlideIndex = 0;
+
+  if (showcaseSlides.length === 0) {
+    villaShowcase.classList.add("hidden");
+    showcaseTrack.innerHTML = "";
+    if (showcaseDots) showcaseDots.innerHTML = "";
+    return;
+  }
+
+  villaShowcase.classList.remove("hidden");
+
+  if (showcaseCountBadge) {
+    const label =
+      availableWithPhotos.length > 0
+        ? `${availableWithPhotos.length} Available w/ Photo`
+        : `${showcaseSlides.length} Photo Rooms`;
+    showcaseCountBadge.textContent = label;
+  }
+
+  showcaseTrack.innerHTML = showcaseSlides
+    .map((room) => {
+      const statusLabel = room.isBooked ? "Booked" : "Available";
+      const statusClass = room.isBooked ? "status-booked" : "status-available";
+      const btnText = room.isBooked ? "Join Waitlist" : `Book ${room.roomNumber}`;
+
+      return `
+        <div class="showcase-slide">
+          <img src="${room.photo}" alt="${room.villa} ${room.roomNumber}" />
+          <div class="showcase-overlay">
+            <div class="showcase-meta-top">
+              <span class="showcase-villa-pill">${room.villa} • Row ${room.row}</span>
+              <span class="status-tag ${statusClass}">${statusLabel}</span>
+            </div>
+            <h3>${room.roomNumber} — ${room.type}</h3>
+            <p>${room.features}</p>
+            <div class="showcase-footer-row">
+              <span class="showcase-price">₦${room.price.toLocaleString()} / session</span>
+              <button
+                type="button"
+                class="btn-primary showcase-action-btn"
+                onclick="openBookingModal(${room.id})"
+              >
+                ${btnText}
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+
+  if (showcaseDots) {
+    showcaseDots.innerHTML = showcaseSlides
+      .map(
+        (_, idx) =>
+          `<button type="button" class="showcase-dot ${idx === 0 ? "active" : ""}" aria-label="Go to slide ${idx + 1}" onclick="goToShowcaseSlide(${idx})"></button>`
+      )
+      .join("");
+  }
+
+  if (prevSlideBtn) {
+    prevSlideBtn.classList.toggle("hidden", showcaseSlides.length <= 1);
+  }
+  if (nextSlideBtn) {
+    nextSlideBtn.classList.toggle("hidden", showcaseSlides.length <= 1);
+  }
+
+  goToShowcaseSlide(0);
+  startShowcaseAutoSlide();
+}
+
+if (prevSlideBtn) {
+  prevSlideBtn.addEventListener("click", () => {
+    goToShowcaseSlide(currentSlideIndex - 1);
+    startShowcaseAutoSlide();
+  });
+}
+
+if (nextSlideBtn) {
+  nextSlideBtn.addEventListener("click", () => {
+    goToShowcaseSlide(currentSlideIndex + 1);
+    startShowcaseAutoSlide();
+  });
+}
+
+if (showcaseViewport) {
+  showcaseViewport.addEventListener("mouseenter", stopShowcaseAutoSlide);
+  showcaseViewport.addEventListener("mouseleave", startShowcaseAutoSlide);
+  showcaseViewport.addEventListener("touchstart", stopShowcaseAutoSlide, { passive: true });
+  showcaseViewport.addEventListener("touchend", startShowcaseAutoSlide, { passive: true });
+}
 
 // 6. Caretaker Profile Banner & Photo Self-Update
 function renderCaretakerBanner() {
